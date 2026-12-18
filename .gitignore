@@ -1,0 +1,6 @@
+preview/
+out/
+assets/sfx/
+assets/music/
+*.blend1
+__pycache__/

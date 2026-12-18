@@ -1,0 +1,86 @@
+name: Render tire-hair Short
+
+# Runs only when a tag is pushed:
+#   preview-tirehair-*  -> low-res preview (40%, 16 samples), published as a pre-release
+#   render-tirehair-*   -> final 1080x1920 render, published as a release
+on:
+  push:
+    tags: ['render-tirehair-*', 'preview-tirehair-*']
+
+permissions:
+  contents: write
+
+env:
+  PREVIEW: ${{ startsWith(github.ref_name, 'preview-') }}
+  BLENDER_URL: https://download.blender.org/release/Blender5.2/blender-5.2.0-linux-x64.tar.xz
+
+jobs:
+  frames:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Blender
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: blender
+          key: blender-5.2.0-linux-x64
+      - name: Download Blender
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          curl -sSLf "$BLENDER_URL" -o blender.tar.xz
+          mkdir blender && tar -xf blender.tar.xz -C blender --strip-components=1
+      - name: System libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxrender1 libxxf86vm1 libxfixes3
+      - name: Render chunk ${{ matrix.chunk }}
+        run: |
+          if [ "$PREVIEW" = "true" ]; then Q="40 16"; else Q=""; fi
+          ./blender/blender -b tirehair.blend --python blender/render_chunk.py -- "$PWD/out" ${{ matrix.chunk }} 20 $Q
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.chunk }}
+          path: out/*.png
+          retention-days: 3
+
+  assemble:
+    needs: frames
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: out
+          merge-multiple: true
+      - name: Encode
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          ls out | wc -l
+          ffmpeg -v error -y -framerate 30 -start_number 1 -i out/f%04d.png -i audio/final_mix.wav \
+            -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -movflags +faststart \
+            -c:a aac -b:a 256k -shortest tire-hair-short.mp4
+          ffmpeg -v error -y -i out/f0001.png thumbnail-frame.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tire-hair-short
+          path: |
+            tire-hair-short.mp4
+            thumbnail-frame.png
+          retention-days: 30
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.PREVIEW == 'true' && 'tirehair-preview-' || 'tirehair-render-' }}${{ github.run_number }}
+          name: Tire hair Short (${{ env.PREVIEW == 'true' && 'preview' || 'final' }} ${{ github.run_number }})
+          prerelease: ${{ env.PREVIEW == 'true' }}
+          body: Rendered from ${{ github.sha }} (tag ${{ github.ref_name }}) with Blender 5.2.0 (Cycles, CPU).
+          files: |
+            tire-hair-short.mp4
+            thumbnail-frame.png
