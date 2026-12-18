@@ -53,6 +53,8 @@ jobs:
           path: blender-bin
           key: ${{ env.BLENDER_KEY }}
       - name: Get Blender
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: tools/get_blender.sh
 
   frames:

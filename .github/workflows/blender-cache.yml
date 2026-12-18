@@ -1,0 +1,28 @@
+name: Keep Blender ready for renders
+
+# Fills the Actions cache on main (tag runs can read main's cache) and keeps a checksummed copy of
+# Blender in the "tools" release, so render runs never depend on download.blender.org.
+on:
+  push:
+    branches: [main]
+    paths: ['tools/get_blender.sh', 'tools/tools_release.py', '.github/workflows/blender-cache.yml']
+  schedule:
+    - cron: '17 4 * * 1'   # weekly, so the cache is not evicted (7 days unused)
+
+permissions:
+  contents: write
+
+jobs:
+  blender:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Blender
+        uses: actions/cache@v4
+        with:
+          path: blender-bin
+          key: blender-5.2.0-linux-x64
+      - name: Get Blender
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: tools/get_blender.sh
