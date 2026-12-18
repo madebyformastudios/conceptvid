@@ -15,7 +15,24 @@ env:
   BLENDER_URL: https://download.blender.org/release/Blender5.2/blender-5.2.0-linux-x64.tar.xz
 
 jobs:
+  blender:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cache Blender
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: blender-bin
+          key: blender-5.2.0-linux-x64
+      - name: Download Blender
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          curl -sSLf --retry 3 "$BLENDER_URL" -o blender.tar.xz
+          mkdir -p blender-bin && tar -xf blender.tar.xz -C blender-bin --strip-components=1
+          ./blender-bin/blender --version
+
   frames:
+    needs: blender
     runs-on: ubuntu-latest
     timeout-minutes: 340
     strategy:
@@ -24,17 +41,12 @@ jobs:
         chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - uses: actions/checkout@v4
-      - name: Cache Blender
-        id: cache
-        uses: actions/cache@v4
+      - name: Restore Blender
+        uses: actions/cache/restore@v4
         with:
-          path: blender
+          path: blender-bin
           key: blender-5.2.0-linux-x64
-      - name: Download Blender
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          curl -sSLf "$BLENDER_URL" -o blender.tar.xz
-          mkdir blender && tar -xf blender.tar.xz -C blender --strip-components=1
+          fail-on-cache-miss: true
       - name: System libraries
         run: |
           sudo apt-get update -qq
@@ -42,7 +54,7 @@ jobs:
       - name: Render chunk ${{ matrix.chunk }}
         run: |
           if [ "$PREVIEW" = "true" ]; then Q="40 16"; else Q=""; fi
-          ./blender/blender -b tirehair.blend --python blender/render_chunk.py -- "$PWD/out" ${{ matrix.chunk }} 20 $Q
+          ./blender-bin/blender -b tirehair.blend --python blender/render_chunk.py -- "$PWD/out" ${{ matrix.chunk }} 20 $Q
       - uses: actions/upload-artifact@v4
         with:
           name: frames-${{ matrix.chunk }}
