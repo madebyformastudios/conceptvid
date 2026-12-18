@@ -11,9 +11,22 @@ sc.render.use_persistent_data = True
 for s in bpy.data.scenes:
     s.cycles.device = "CPU"
 print(f"rendering {len(frames)} frames", flush=True)
+failed = []
 for f in frames:
-    t0 = time.time()
-    sc.frame_set(f)
-    sc.render.filepath = os.path.join(outdir, f"f{f:04d}.png")
-    bpy.ops.render.render(write_still=True)
-    print(f"FRAME {f} {time.time() - t0:.1f}s", flush=True)
+    path = os.path.join(outdir, f"f{f:04d}.png")
+    for attempt in range(3):
+        if os.path.exists(path) and os.path.getsize(path) > 0:
+            break
+        t0 = time.time()
+        try:
+            sc.frame_set(f)
+            sc.render.filepath = path
+            bpy.ops.render.render(write_still=True)
+            print(f"FRAME {f} {time.time() - t0:.1f}s", flush=True)
+        except Exception as e:  # retry the frame; the CI repair step catches anything still missing
+            print(f"FRAME {f} attempt {attempt + 1} failed: {e}", flush=True)
+    if not os.path.exists(path):
+        failed.append(f)
+if failed:
+    print("FAILED FRAMES", failed, flush=True)
+    sys.exit(1)

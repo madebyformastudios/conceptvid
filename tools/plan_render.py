@@ -1,17 +1,26 @@
 """CI planner: which shots need rendering (not in the frame-cache release yet) and how to split their frames.
 usage: python3 tools/plan_render.py <mode> <max_jobs>    env: GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_OUTPUT
 Frames are dealt round-robin (job j gets every n-th missing frame) so heavy shots spread over all runners."""
-import json, math, os, sys, urllib.error, urllib.request
+import json, math, os, sys, time, urllib.error, urllib.request
 
 mode, max_jobs = sys.argv[1], int(sys.argv[2])
 repo, tok = os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"]
 
 
-def api(path, method="GET", data=None):
-    req = urllib.request.Request(f"https://api.github.com/repos/{repo}{path}", method=method,
-                                 data=json.dumps(data).encode() if data else None,
-                                 headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"})
-    return json.load(urllib.request.urlopen(req))
+def api(path, method="GET", data=None, tries=5):
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(f"https://api.github.com/repos/{repo}{path}", method=method,
+                                         data=json.dumps(data).encode() if data else None,
+                                         headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"})
+            return json.load(urllib.request.urlopen(req, timeout=60))
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or i == tries - 1:
+                raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if i == tries - 1:
+                raise
+        time.sleep(10 * (i + 1))
 
 
 try:
@@ -33,6 +42,8 @@ info = json.load(open("build_info.json"))
 missing, cached = [], []
 for s in info["shot_ranges"]:
     z = f"{mode}-{s['name']}-{s['hash']}.zip"
+    if mode == "smoke":
+        z = "never-cached"  # smoke tests always render
     (cached if z in names else missing).append(dict(s, zip=z))
 frames = sorted(f for s in missing for f in range(s["start"], s["end"] + 1))
 n = min(max_jobs, math.ceil(len(frames) / 25)) if frames else 0

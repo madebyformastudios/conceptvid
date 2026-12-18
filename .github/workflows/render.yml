@@ -1,18 +1,20 @@
 name: Render tire-hair Short
 
 # Runs only when a tag is pushed:
-#   preview-tirehair-*  -> low-res preview (40%, 16 samples), published as a pre-release
 #   render-tirehair-*   -> final 1080x1920 (32 samples), published as a release
-# Shots whose code did not change are reused from the frame-cache release instead of re-rendered.
+#   preview-tirehair-*  -> low-res preview (40%, 16 samples), published as a pre-release
+#   smoke-tirehair-*    -> pipeline self-test (10%, 2 samples, 4 jobs, job 0 crashes on purpose), artifact only
+# Built to finish without manual re-runs: every network step retries, a failed render job does not fail
+# the run, and the assemble job re-renders any frame that is still missing before encoding.
 on:
   push:
-    tags: ['render-tirehair-*', 'preview-tirehair-*']
+    tags: ['render-tirehair-*', 'preview-tirehair-*', 'smoke-tirehair-*']
 
 permissions:
   contents: write
 
 env:
-  MODE: ${{ startsWith(github.ref_name, 'preview-') && 'preview' || 'final' }}
+  MODE: ${{ startsWith(github.ref_name, 'preview-') && 'preview' || (startsWith(github.ref_name, 'smoke-') && 'smoke' || 'final') }}
   BLENDER_URL: https://download.blender.org/release/Blender5.2/blender-5.2.0-linux-x64.tar.xz
   BLENDER_KEY: blender-5.2.0-linux-x64
 
@@ -23,11 +25,14 @@ jobs:
       matrix: ${{ steps.plan.outputs.matrix }}
       todo: ${{ steps.plan.outputs.todo }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Get code
+        run: |
+          retry() { for i in 1 2 3 4 5; do "$@" && return 0; sleep $((i * 15)); done; return 1; }
+          retry git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" .
       - id: plan
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 tools/plan_render.py "$MODE" 20
+        run: python3 tools/plan_render.py "$MODE" "$([ "$MODE" = smoke ] && echo 4 || echo 20)"
       - uses: actions/upload-artifact@v4
         with:
           name: render-plan
@@ -38,74 +43,113 @@ jobs:
     if: needs.plan.outputs.todo == 'true'
     runs-on: ubuntu-latest
     steps:
+      - name: Get code
+        run: |
+          retry() { for i in 1 2 3 4 5; do "$@" && return 0; sleep $((i * 15)); done; return 1; }
+          retry git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" .
       - name: Cache Blender
-        id: cache
         uses: actions/cache@v4
         with:
           path: blender-bin
           key: ${{ env.BLENDER_KEY }}
-      - name: Download Blender
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          curl -sSLf --retry 3 "$BLENDER_URL" -o blender.tar.xz
-          mkdir -p blender-bin && tar -xf blender.tar.xz -C blender-bin --strip-components=1
-          ./blender-bin/blender --version
+      - name: Get Blender
+        run: tools/get_blender.sh
 
   frames:
     needs: [plan, blender]
+    if: always() && needs.plan.outputs.todo == 'true'   # still runs if the shared Blender download failed
+    name: render ${{ matrix.job }}
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 300
+    continue-on-error: true   # a broken job is repaired in assemble
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Get code
+        run: |
+          retry() { for i in 1 2 3 4 5; do "$@" && return 0; sleep $((i * 15)); done; return 1; }
+          retry git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" .
       - name: Restore Blender
         uses: actions/cache/restore@v4
+        continue-on-error: true
         with:
           path: blender-bin
           key: ${{ env.BLENDER_KEY }}
-          fail-on-cache-miss: true
-      - name: System libraries
+      - name: Get Blender
+        run: tools/get_blender.sh
+      - name: Render
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxrender1 libxxf86vm1 libxfixes3
-      - name: Render job ${{ matrix.job }}
-        run: |
-          if [ "$MODE" = "preview" ]; then Q="40 16"; else Q=""; fi
+          if [ "$MODE" = smoke ] && [ "${{ matrix.job }}" = 0 ]; then echo "smoke test: crashing job 0 on purpose"; exit 1; fi
+          case "$MODE" in preview) Q="40 16";; smoke) Q="10 2";; *) Q="";; esac
           ./blender-bin/blender -b tirehair.blend --python blender/render_chunk.py -- "$PWD/out" "${{ matrix.frames }}" $Q
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: frames-${{ matrix.job }}
           path: out/*.png
+          if-no-files-found: ignore
           retention-days: 3
 
   assemble:
     needs: [plan, frames]
-    if: always() && needs.plan.result == 'success' && (needs.frames.result == 'success' || needs.frames.result == 'skipped')
+    if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 340
     steps:
-      - uses: actions/checkout@v4
+      - name: Get code
+        run: |
+          retry() { for i in 1 2 3 4 5; do "$@" && return 0; sleep $((i * 15)); done; return 1; }
+          retry git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" .
       - uses: actions/download-artifact@v4
         with:
           name: render-plan
       - uses: actions/download-artifact@v4
-        if: needs.plan.outputs.todo == 'true'
+        continue-on-error: true
         with:
           pattern: frames-*
           path: out
           merge-multiple: true
-      - name: Store new shots, fetch unchanged ones
+      - name: Fetch unchanged shots
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 tools/cache_frames.py out
+        run: python3 tools/cache_frames.py fetch out
+      - name: Find missing frames
+        id: miss
+        run: |
+          M=$(python3 tools/cache_frames.py missing out)
+          echo "frames=$M" >> "$GITHUB_OUTPUT"
+          echo "missing: $(echo "$M" | tr ',' '\n' | grep -c . || true) frames"
+      - name: Restore Blender
+        if: steps.miss.outputs.frames != ''
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: blender-bin
+          key: ${{ env.BLENDER_KEY }}
+      - name: Repair missing frames
+        if: steps.miss.outputs.frames != ''
+        run: |
+          tools/get_blender.sh
+          case "$MODE" in preview) Q="40 16";; smoke) Q="10 2";; *) Q="";; esac
+          ./blender-bin/blender -b tirehair.blend --python blender/render_chunk.py -- "$PWD/out" "${{ steps.miss.outputs.frames }}" $Q
+      - name: Check every frame is there
+        run: |
+          M=$(python3 tools/cache_frames.py missing out)
+          if [ -n "$M" ]; then echo "still missing: $M"; exit 1; fi
+          ls out/*.png | wc -l
       - name: Encode
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          ffmpeg -v error -y -framerate 30 -start_number 1 -i out/f%04d.png -i audio/final_mix.wav \
+          retry() { for i in 1 2 3 4 5; do "$@" && return 0; sleep $((i * 15)); done; return 1; }
+          retry sudo apt-get update -qq || true
+          retry sudo apt-get install -y -qq ffmpeg
+          END=$(python3 -c "import json;print(json.load(open('build_info.json'))['end_frame'])")
+          ffmpeg -v error -y -framerate 30 -start_number 1 -i out/f%04d.png -i audio/final_mix.wav -af apad \
+            -frames:v "$END" -t "$(python3 -c "print($END/30)")" \
             -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -movflags +faststart \
-            -c:a aac -b:a 256k -shortest tire-hair-short.mp4
+            -c:a aac -b:a 256k tire-hair-short.mp4
           cp out/f0001.png thumbnail-frame.png
+          ffprobe -v error -count_packets -select_streams v:0 -show_entries stream=nb_read_packets,width,height -of default=nw=1 tire-hair-short.mp4
       - uses: actions/upload-artifact@v4
         with:
           name: tire-hair-short
@@ -114,6 +158,7 @@ jobs:
             thumbnail-frame.png
           retention-days: 30
       - name: Publish release
+        if: env.MODE != 'smoke'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: tirehair-${{ env.MODE }}-${{ github.run_number }}
@@ -123,3 +168,9 @@ jobs:
           files: |
             tire-hair-short.mp4
             thumbnail-frame.png
+      - name: Save new shots to the frame cache (best effort)
+        if: env.MODE != 'smoke'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/cache_frames.py store out
