@@ -5,257 +5,352 @@
   [
    64,
    "correct_tone",
-   0.35
+   0.35,
+   null,
+   0.0
   ],
   [
    90,
    "scratch_record",
-   0.45
+   0.45,
+   null,
+   0.0
   ],
   [
    93,
    "wrong_gameshow",
-   0.35
+   0.35,
+   null,
+   0.0
   ],
   [
    1452,
    "razor_hum",
-   0.3
+   0.3,
+   2.2,
+   0.0
   ],
   [
    1489,
-   "sparkle",
-   0.3
+   "fairy_sparkle",
+   0.3,
+   null,
+   0.19
   ],
   [
    117,
    "shutter",
-   0.5
+   0.5,
+   null,
+   0.0
   ],
   [
    119,
    "pop_bubble",
-   0.25
+   0.25,
+   null,
+   0.0
   ],
   [
    123,
    "pop_bubble",
-   0.25
+   0.25,
+   null,
+   0.0
   ],
   [
    127,
    "pop_bubble",
-   0.25
+   0.25,
+   null,
+   0.0
   ],
   [
    182,
-   "whoosh_arrow",
-   0.3
+   "sweep_small",
+   0.25,
+   null,
+   0.0
   ],
   [
    195,
    "scissors",
-   0.35
+   0.35,
+   0.7,
+   0.0
   ],
   [
    202,
    "pop_long",
-   0.3
+   0.3,
+   null,
+   0.0
   ],
   [
    1348,
    "scissors",
-   0.4
+   0.4,
+   1.0,
+   0.0
   ],
   [
    1385,
-   "wrong_bass",
-   0.25
+   "fail_low",
+   0.3,
+   null,
+   0.0
   ],
   [
    232,
-   "boing",
-   0.22
+   "splat",
+   0.4,
+   null,
+   0.0
+  ],
+  [
+   258,
+   "squish_gel",
+   0.45,
+   0.5,
+   0.12
   ],
   [
    269,
-   "pop_silly",
-   0.18
+   "squish_gel",
+   0.45,
+   0.6,
+   0.32
   ],
   [
    340,
    "pop_long",
-   0.35
+   0.35,
+   null,
+   0.0
   ],
   [
    354,
-   "wrong_bass",
-   0.18
+   "fail_low",
+   0.25,
+   null,
+   0.0
   ],
   [
    357,
    "pop_bubble",
-   0.25
+   0.25,
+   null,
+   0.0
+  ],
+  [
+   387,
+   "hydraulic_door",
+   0.4,
+   null,
+   0.1
   ],
   [
    393,
-   "metal_door",
-   0.4
+   "factory_echo",
+   0.25,
+   null,
+   0.0
   ],
   [
    415,
-   "pop_bubble",
-   0.3
-  ],
-  [
-   438,
-   "whoosh_air",
-   0.4
+   "balloon_inflate",
+   0.45,
+   2.03,
+   0.22
   ],
   [
    497,
-   "steam_swoosh",
-   0.4
+   "gas_release",
+   0.55,
+   null,
+   0.2
   ],
   [
    503,
-   "hiss_lava",
-   0.3
+   "spray_air",
+   0.25,
+   null,
+   0.0
   ],
   [
    501,
    "pop_long",
-   0.25
+   0.2,
+   null,
+   0.0
   ],
   [
    556,
-   "whoosh_air",
-   0.25
+   "spray_air",
+   0.2,
+   null,
+   0.0
   ],
   [
    565,
-   "wrong_bass",
-   0.22
+   "rubber_squeak",
+   0.3,
+   0.35,
+   0.0
   ],
   [
    619,
    "bubbles_cartoon",
-   0.2
+   0.25,
+   1.2,
+   0.0
   ],
   [
    664,
    "bubble_soap",
-   0.3
+   0.3,
+   null,
+   0.0
   ],
   [
    674,
-   "metal_hit",
-   0.3
+   "punch_body",
+   0.45,
+   null,
+   0.0
   ],
   [
-   675,
+   676,
    "wrong_gameshow",
-   0.25
+   0.2,
+   null,
+   0.0
   ],
   [
    736,
    "pop_bubble",
-   0.3
+   0.3,
+   null,
+   0.0
   ],
   [
    742,
    "pop_bubble",
-   0.2
+   0.2,
+   null,
+   0.0
   ],
   [
    778,
-   "whoosh_air",
-   0.3
-  ],
-  [
-   786,
-   "whoosh_fast",
-   0.2
+   "spray_air",
+   0.3,
+   null,
+   0.0
   ],
   [
    870,
-   "pop_silly",
-   0.2
+   "squish_gel",
+   0.5,
+   1.1,
+   0.12
   ],
   [
    948,
-   "hiss_lava",
-   0.3
+   "frying",
+   0.35,
+   1.6,
+   1.0
   ],
   [
    986,
-   "whoosh_fast",
-   0.3
+   "hydraulic_door",
+   0.3,
+   null,
+   0.1
   ],
   [
    1014,
    "pop_long",
-   0.3
+   0.3,
+   null,
+   0.0
   ],
   [
    1080,
-   "metal_hit",
-   0.25
+   "punch_soft",
+   0.4,
+   null,
+   0.1
   ],
   [
    1084,
-   "metal_hit",
-   0.25
+   "punch_soft",
+   0.4,
+   null,
+   0.1
   ],
   [
    1039,
    "pop_bubble",
-   0.3
+   0.3,
+   null,
+   0.0
   ],
   [
    1135,
    "boing",
-   0.25
+   0.25,
+   null,
+   0.0
   ],
   [
    1117,
-   "whoosh_fast",
-   0.25
+   "sweep_small",
+   0.25,
+   null,
+   0.0
   ],
   [
    1161,
    "pop_long",
-   0.3
+   0.3,
+   null,
+   0.0
   ],
   [
    1192,
-   "sparkle",
-   0.3
+   "fairy_sparkle",
+   0.35,
+   null,
+   0.19
   ],
   [
    1231,
-   "whoosh_air",
-   0.3
-  ],
-  [
-   1239,
-   "whoosh_fast",
-   0.2
+   "spray_air",
+   0.3,
+   null,
+   0.0
   ],
   [
    1285,
    "correct_tone",
-   0.3
+   0.3,
+   null,
+   0.0
   ],
   [
    1285,
    "pop_hard",
-   0.2
+   0.2,
+   null,
+   0.0
   ],
   [
    1238,
    "pop_bubble",
-   0.25
+   0.25,
+   null,
+   0.0
   ]
  ],
  "shots": [
@@ -319,5 +414,112 @@
    1412,
    "cam_haircut"
   ]
+ ],
+ "shot_ranges": [
+  {
+   "name": "cam_hook",
+   "set": "evid",
+   "start": 1,
+   "end": 40,
+   "hash": "4b8a94eaa57b"
+  },
+  {
+   "name": "cam_grip",
+   "set": "road",
+   "start": 41,
+   "end": 105,
+   "hash": "e0c068f1a02b"
+  },
+  {
+   "name": "cam_evid",
+   "set": "evid",
+   "start": 106,
+   "end": 223,
+   "hash": "4b8a94eaa57b"
+  },
+  {
+   "name": "cam_blob",
+   "set": "blob",
+   "start": 224,
+   "end": 372,
+   "hash": "2b3c3f0ec15c"
+  },
+  {
+   "name": "cam_mold",
+   "set": "mold",
+   "start": 373,
+   "end": 524,
+   "hash": "7a05b36b0678"
+  },
+  {
+   "name": "cam_air",
+   "set": "air",
+   "start": 525,
+   "end": 642,
+   "hash": "3a4d4fec4070"
+  },
+  {
+   "name": "cam_ruined",
+   "set": "ruined",
+   "start": 643,
+   "end": 697,
+   "hash": "1227865193c7"
+  },
+  {
+   "name": "cam_holes",
+   "set": "holes",
+   "start": 698,
+   "end": 761,
+   "hash": "3afff44e8a8d"
+  },
+  {
+   "name": "cam_vents",
+   "set": "vents",
+   "start": 762,
+   "end": 1037,
+   "hash": "8cf0c1e323b3"
+  },
+  {
+   "name": "cam_name",
+   "set": "name",
+   "start": 1038,
+   "end": 1156,
+   "hash": "6cae4edef502"
+  },
+  {
+   "name": "cam_bald",
+   "set": "bald",
+   "start": 1157,
+   "end": 1219,
+   "hash": "9911dd8b6083"
+  },
+  {
+   "name": "cam_slit",
+   "set": "slit",
+   "start": 1220,
+   "end": 1312,
+   "hash": "5ca35825361a"
+  },
+  {
+   "name": "cam_cut",
+   "set": "evid",
+   "start": 1313,
+   "end": 1368,
+   "hash": "4b8a94eaa57b"
+  },
+  {
+   "name": "cam_nothing",
+   "set": "evid",
+   "start": 1369,
+   "end": 1411,
+   "hash": "4b8a94eaa57b"
+  },
+  {
+   "name": "cam_haircut",
+   "set": "road",
+   "start": 1412,
+   "end": 1531,
+   "hash": "e0c068f1a02b"
+  }
  ]
 }

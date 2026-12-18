@@ -2,7 +2,8 @@ name: Render tire-hair Short
 
 # Runs only when a tag is pushed:
 #   preview-tirehair-*  -> low-res preview (40%, 16 samples), published as a pre-release
-#   render-tirehair-*   -> final 1080x1920 render, published as a release
+#   render-tirehair-*   -> final 1080x1920 (32 samples), published as a release
+# Shots whose code did not change are reused from the frame-cache release instead of re-rendered.
 on:
   push:
     tags: ['render-tirehair-*', 'preview-tirehair-*']
@@ -11,11 +12,30 @@ permissions:
   contents: write
 
 env:
-  PREVIEW: ${{ startsWith(github.ref_name, 'preview-') }}
+  MODE: ${{ startsWith(github.ref_name, 'preview-') && 'preview' || 'final' }}
   BLENDER_URL: https://download.blender.org/release/Blender5.2/blender-5.2.0-linux-x64.tar.xz
+  BLENDER_KEY: blender-5.2.0-linux-x64
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      todo: ${{ steps.plan.outputs.todo }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/plan_render.py "$MODE" 20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: render-plan
+          path: render_plan.json
+
   blender:
+    needs: plan
+    if: needs.plan.outputs.todo == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Cache Blender
@@ -23,7 +43,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: blender-bin
-          key: blender-5.2.0-linux-x64
+          key: ${{ env.BLENDER_KEY }}
       - name: Download Blender
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
@@ -32,53 +52,60 @@ jobs:
           ./blender-bin/blender --version
 
   frames:
-    needs: blender
+    needs: [plan, blender]
     runs-on: ubuntu-latest
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      matrix:
-        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
       - name: Restore Blender
         uses: actions/cache/restore@v4
         with:
           path: blender-bin
-          key: blender-5.2.0-linux-x64
+          key: ${{ env.BLENDER_KEY }}
           fail-on-cache-miss: true
       - name: System libraries
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxrender1 libxxf86vm1 libxfixes3
-      - name: Render chunk ${{ matrix.chunk }}
+      - name: Render job ${{ matrix.job }}
         run: |
-          if [ "$PREVIEW" = "true" ]; then Q="40 16"; else Q=""; fi
-          ./blender-bin/blender -b tirehair.blend --python blender/render_chunk.py -- "$PWD/out" ${{ matrix.chunk }} 20 $Q
+          if [ "$MODE" = "preview" ]; then Q="40 16"; else Q=""; fi
+          ./blender-bin/blender -b tirehair.blend --python blender/render_chunk.py -- "$PWD/out" "${{ matrix.frames }}" $Q
       - uses: actions/upload-artifact@v4
         with:
-          name: frames-${{ matrix.chunk }}
+          name: frames-${{ matrix.job }}
           path: out/*.png
           retention-days: 3
 
   assemble:
-    needs: frames
+    needs: [plan, frames]
+    if: always() && needs.plan.result == 'success' && (needs.frames.result == 'success' || needs.frames.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
+          name: render-plan
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.todo == 'true'
+        with:
           pattern: frames-*
           path: out
           merge-multiple: true
+      - name: Store new shots, fetch unchanged ones
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/cache_frames.py out
       - name: Encode
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          ls out | wc -l
           ffmpeg -v error -y -framerate 30 -start_number 1 -i out/f%04d.png -i audio/final_mix.wav \
             -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -movflags +faststart \
             -c:a aac -b:a 256k -shortest tire-hair-short.mp4
-          ffmpeg -v error -y -i out/f0001.png thumbnail-frame.png
+          cp out/f0001.png thumbnail-frame.png
       - uses: actions/upload-artifact@v4
         with:
           name: tire-hair-short
@@ -89,9 +116,9 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ env.PREVIEW == 'true' && 'tirehair-preview-' || 'tirehair-render-' }}${{ github.run_number }}
-          name: Tire hair Short (${{ env.PREVIEW == 'true' && 'preview' || 'final' }} ${{ github.run_number }})
-          prerelease: ${{ env.PREVIEW == 'true' }}
+          tag_name: tirehair-${{ env.MODE }}-${{ github.run_number }}
+          name: Tire hair Short (${{ env.MODE }} ${{ github.run_number }})
+          prerelease: ${{ env.MODE == 'preview' }}
           body: Rendered from ${{ github.sha }} (tag ${{ github.ref_name }}) with Blender 5.2.0 (Cycles, CPU).
           files: |
             tire-hair-short.mp4

@@ -8,8 +8,9 @@ from props import *
 SFX = []  # (frame, name, volume) cues, collected for the audio mix
 
 
-def sfx(f, name, vol=0.5):
-    SFX.append((f, name, vol))
+def sfx(f, name, vol=0.5, dur=None, ss=0.0):
+    """cue a sound at frame f. dur trims it (with a short fade), ss skips leading silence."""
+    SFX.append((f, name, vol, dur, ss))
 
 
 RUBBER = lambda: mat("rubber", "#141519", rough=0.5, spec=0.35, coat=0.08)
@@ -24,8 +25,8 @@ def world_of(obj):
 def set_road(T, o):
     use(coll("road"))
     cyc("road_bg", o + Vector((0, 3.5, -0.001)), "#6fc0f7", width=160, depth=40, height=30, radius=4)
-    area("road_key", o + Vector((-1.5, -3.0, 3.2)), o + Vector((0.6, 0, 0.3)), 900, 3.0, (1, 0.95, 0.88))
-    area("road_fill", o + Vector((3.5, -2.5, 1.2)), o + Vector((1.0, 0, 0.3)), 260, 4.0, (0.85, 0.92, 1))
+    area("road_key", o + Vector((-1.5, -3.0, 3.2)), o + Vector((0.6, 0, 0.3)), 750, 5.5, (1, 0.95, 0.88))
+    area("road_fill", o + Vector((3.5, -2.5, 1.2)), o + Vector((1.0, 0, 0.3)), 380, 6.0, (0.85, 0.92, 1))
     area("road_rim", o + Vector((1.5, 3.0, 2.0)), o + Vector((1.0, 0, 0.35)), 700, 2.5, (1, 1, 1))
     area("road_rim2", o + Vector((-1.5, 2.5, 1.5)), o + Vector((-0.5, 0, 0.35)), 400, 2.0, (1, 0.9, 0.8))
     asphalt = mat("asphalt", "#3b3f4a", rough=0.85, spec=0.2)
@@ -125,7 +126,7 @@ def set_road(T, o):
     aim(cam2, g1 + 26, o + Vector((x_at(g1 + 26) + 0.9, -1.55, 0.62)), o + Vector((x_at(g1 + 26), 0, 0.33)), 32, "lin")
     aim(cam2, fB1, o + Vector((x2 + 0.9, -1.6, 0.68)), o + Vector((x2, 0, 0.33)), 32)
     shots.append((g0, cam2))
-    sfx(T.f("road"), "razor_hum", 0.3)
+    sfx(T.f("road"), "razor_hum", 0.3, dur=2.2)
     # sparkle on the bald tire
     star_m = emat("sparkle", "#fff6c2", 3.0)
     for i in range(5):
@@ -136,7 +137,7 @@ def set_road(T, o):
         st.location = Vector((x_at(fs) + 0.36 * math.cos(ang) * 0.6, -0.15, 0.33 + 0.33 * math.sin(ang))) + o
         pop_in(st, fs, 1.0, 5)
         pop_out(st, fs + 9, 5)
-    sfx(T.f("haircut") + 6, "sparkle", 0.3)
+    sfx(T.f("haircut") + 6, "fairy_sparkle", 0.3, ss=0.19)
     return shots
 
 
@@ -150,15 +151,15 @@ def set_evid(T, o):
     root.location = o + Vector((0, 0, R + 0.016))
     root.rotation_euler.z = math.radians(-18)
     sp = bpy.data.lights.new("evid_spot", "SPOT")
-    sp.energy = 22
+    sp.energy = 13
     sp.spot_size = math.radians(48)
     sp.spot_blend = 0.6
-    sp.shadow_soft_size = 0.25
+    sp.shadow_soft_size = 0.6
     sp.color = (1, 0.97, 0.92)
     so = link(bpy.data.objects.new("evid_spot", sp))
     so.location = o + Vector((-0.35, -0.7, 2.2))
     so.rotation_euler = (Vector(o + Vector((0, 0, 0.5))) - so.location).to_track_quat("-Z", "Y").to_euler()
-    area("evid_rim", o + Vector((0.25, 1.1, 0.78)), o + Vector((0, 0, 0.7)), 150, 0.6, (1.0, 0.72, 0.45))
+    area("evid_rim", o + Vector((0.25, 1.1, 0.74)), o + Vector((0, 0, 0.72)), 55, 0.8, (1.0, 0.85, 0.7))
     area("evid_rim2", o + Vector((-0.8, 0.9, 0.8)), o + Vector((0, 0, 0.7)), 90, 0.6, (0.55, 0.75, 1.0))
     area("evid_fill", o + Vector((1.6, -1.6, 0.8)), o + Vector((0, 0, 0.35)), 25, 2.0, (0.8, 0.88, 1))
 
@@ -208,8 +209,8 @@ def set_evid(T, o):
     set_open(sc, fs - 10, 30)
     snip(sc, T.f("cut", 0), 30, n=2, period=6)
     set_open(sc, T.f("cut", 0) + 12, 30)
-    sfx(fs - 8, "whoosh_arrow", 0.3)
-    sfx(T.f("cut", 0), "scissors", 0.35)
+    sfx(fs - 8, "sweep_small", 0.25)
+    sfx(T.f("cut", 0), "scissors", 0.35, dur=0.7)
     q = badge("b_q", "q", 0.014)
     q.location = o + Vector((-0.06, -0.08, 0.79))
     face_cam(q, o + Vector((-0.12, -0.4, 0.82)))
@@ -235,7 +236,7 @@ def set_evid(T, o):
     snip(sc, fc, 34, n=2, period=7)
     key(scr, "location", fc + 14, tuple(o + Vector((0.08, -0.06, 0.76))), "expo")
     key(scr, "location", fc + 26, tuple(away))
-    sfx(fc, "scissors", 0.4)
+    sfx(fc, "scissors", 0.4, dur=1.0)
     # cut hairs fall to the floor
     rnd = random.Random(11)
     hm = hair_mesh()
@@ -258,5 +259,5 @@ def set_evid(T, o):
     zero.location = o + Vector((0.03, -0.27, 0.075))
     face_cam(zero, o + Vector((-0.14, -0.6, 0.2)))
     pop_in(zero, T.f("nothing"), 1.0, 8)
-    sfx(T.f("nothing"), "wrong_bass", 0.25)
+    sfx(T.f("nothing"), "fail_low", 0.3)
     return shots

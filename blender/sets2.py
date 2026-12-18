@@ -19,9 +19,9 @@ def shake(cam, f, amp=0.012, dur=10, seed=1):
 
 def lights(o, tgt, key_pow=800, fill_pow=200, rim_pow=650, dist=1.0, rim_col=(1, 1, 1), key_col=(1, 0.95, 0.88)):
     o, tgt = Vector(o), Vector(tgt)
-    area("key", tgt + Vector((-2.0, -2.8, 2.6)) * dist, tgt, key_pow * dist * dist, 2.4 * dist, key_col)
-    area("fill", tgt + Vector((2.8, -2.2, 0.8)) * dist, tgt, fill_pow * dist * dist, 3.0 * dist, (0.85, 0.92, 1))
-    area("rim", tgt + Vector((1.0, 2.8, 2.2)) * dist, tgt, rim_pow * dist * dist, 1.8 * dist, rim_col)
+    area("key", tgt + Vector((-2.0, -2.8, 2.6)) * dist, tgt, key_pow * dist * dist, 4.5 * dist, key_col)
+    area("fill", tgt + Vector((2.8, -2.2, 0.8)) * dist, tgt, fill_pow * 1.5 * dist * dist, 5.0 * dist, (0.85, 0.92, 1))
+    area("rim", tgt + Vector((1.0, 2.8, 2.2)) * dist, tgt, rim_pow * dist * dist, 3.0 * dist, rim_col)
 
 
 def front_index(ob, idx=1, axis_y=-1):
@@ -72,7 +72,7 @@ def set_blob(T, o):
     key(blob, "scale", f0 + 7, (0.9, 0.9, 1.15), "bez")
     key(blob, "scale", f0 + 9, (1.3, 1.3, 0.68), "elastic")
     key(blob, "scale", f0 + 34, (1, 1, 1))
-    sfx(f0 + 8, "boing", 0.22)
+    sfx(f0 + 8, "splat", 0.4)
     for ph, s in (("soft", (1.18, 1.18, 0.82)), ("sticky", (0.84, 0.84, 1.35)), ("blob", (1.12, 1.12, 0.88))):
         f = T.f(ph)
         key(blob, "scale", f, (1, 1, 1), "out")
@@ -80,7 +80,8 @@ def set_blob(T, o):
         key(blob, "scale", f + 16, (1, 1, 1))
     key(blob, "rotation_euler", f0, (0, 0, 0), "lin")
     key(blob, "rotation_euler", f1, (0, 0, 1.2), "lin")
-    sfx(T.f("sticky"), "pop_silly", 0.18)
+    sfx(T.f("soft"), "squish_gel", 0.45, dur=0.5, ss=0.12)
+    sfx(T.f("sticky"), "squish_gel", 0.45, dur=0.6, ss=0.32)
     fg = T.f("green")
     key(blob, "scale", fg - 7, (1, 1, 1), "backin")
     key(blob, "scale", fg - 1, (0, 0, 0))
@@ -110,7 +111,7 @@ def set_blob(T, o):
     key(col, "default_value", fg, hexc("#2fbf5b"), "const")
     key(col, "default_value", fg + 12, hexc("#2fbf5b"), "out")
     key(col, "default_value", fg + 17, hexc("#2a2b31"))
-    sfx(fg + 12, "wrong_bass", 0.18)
+    sfx(fg + 12, "fail_low", 0.25)
     lbl = label("lbl_notgreen", "(not actually green)", 0.042, "#1d1533", plate="#ffffff", extrude=0.002)
     lbl.location = o + Vector((0.0, -0.36, 0.74))
     lbl.rotation_euler.y = math.radians(-6)
@@ -181,7 +182,8 @@ def set_mold(T, o):
     key(mt, "location", f0, tuple(o + Vector((0, 0, 0.62))), "const")
     key(mt, "location", fm - 6, tuple(o + Vector((0, 0, 0.62))), "expoin")
     key(mt, "location", fm, tuple(o))
-    sfx(fm, "metal_door", 0.4)
+    sfx(fm - 6, "hydraulic_door", 0.4, ss=0.1)
+    sfx(fm, "factory_echo", 0.25)
     fb, fi, fbl, fw = T.f("balloon"), T.f("inside"), T.f("blasts"), T.f("walls")
     key(bsk, "value", fb - 2, 0.0, "elastic")
     key(bsk, "value", fi, 0.3, "bez")
@@ -189,8 +191,7 @@ def set_mold(T, o):
     key(bsk, "value", fw, 1.0)
     key(tsk, "value", fbl + 2, 0.0, "expo")
     key(tsk, "value", fw + 2, 1.0)
-    sfx(fb - 2, "pop_bubble", 0.3)
-    sfx(fbl, "whoosh_air", 0.4)
+    sfx(fb - 2, "balloon_inflate", 0.45, dur=round((fw - fb + 6) / 30, 2), ss=0.22)
     # labels
     lm = label("lbl_mold", "MOLD", 0.045, "#ffffff", plate="#1f2937", extrude=0.003)
     lm.location = o + Vector((-0.24, -0.12, 0.2))
@@ -216,8 +217,8 @@ def set_mold(T, o):
         key(p, "location", fi_ + 14, tuple(o + Vector((r1 * math.cos(a2), r1 * math.sin(a2), h1))), "lin")
         key(p, "location", f1 + 2, tuple(o + Vector((r1 * math.cos(a2 + 0.4), r1 * math.sin(a2 + 0.4), h1 * 0.5))))
         pop_in(p, fi_, 1.0, 6)
-    sfx(fs - 10, "steam_swoosh", 0.4)
-    sfx(fs - 4, "hiss_lava", 0.3)
+    sfx(fs - 10, "gas_release", 0.55, ss=0.2)
+    sfx(fs - 4, "spray_air", 0.25)
     fh = T.f("hot")
     for mm in (metal, cutm):
         es = bsdf(mm).inputs["Emission Strength"]
@@ -228,7 +229,7 @@ def set_mold(T, o):
     lh.location = o + Vector((0.26, -0.2, 0.28))
     lh.rotation_euler.y = math.radians(-5)
     pop_in(lh, fh, 1.0, 7)
-    sfx(fh, "pop_long", 0.25)
+    sfx(fh, "pop_long", 0.2)
 
     cam = camera("cam_mold", 30)
     aim(cam, f0, o + Vector((0, -1.3, 0.85)), o + Vector((0, 0.08, 0.1)), 30, "inout")
@@ -320,7 +321,7 @@ def set_air(T, o):
         key(p, "location", ftr - 2, tuple(en))
         wiggle(p, "location", ftr, ftr + 26, 0.004, seed=i, base=en)
         parts.append((p, ci))
-    sfx(T.f("Air"), "whoosh_air", 0.25)
+    sfx(T.f("Air"), "spray_air", 0.2)
     # trapped: pockets pulse with a red ring
     rings = []
     for k, (a, b) in enumerate(CAVS):
@@ -332,7 +333,7 @@ def set_air(T, o):
         rg.scale = (0.95, 0.4, 1)
         pop_in(rg, ftr + k * 2, (0.95, 0.4, 1), 7)
         rings.append(rg)
-    sfx(ftr, "wrong_bass", 0.22)
+    sfx(ftr, "rubber_squeak", 0.3, dur=0.35)
     # bubbles: air dives into the rubber
     fbub = T.f("bubbles")
     for i, (p, ci) in enumerate(parts):
@@ -347,7 +348,7 @@ def set_air(T, o):
         key(p, "scale", fi_ + 9, (2.6, 2.6, 2.6))
     for rg in rings:
         pop_out(rg, fbub - 4, 5)
-    sfx(fbub, "bubbles_cartoon", 0.2)
+    sfx(fbub, "bubbles_cartoon", 0.25, dur=1.2)
     cam = camera("cam_air", 46)
     aim(cam, f0, o + Vector((0.22, -1.95, 0.02)), o + Vector((0, 0, -0.1)), 46, "inout")
     aim(cam, ftr, o + Vector((0.12, -1.6, 0.0)), o + Vector((0, 0, -0.08)), 46, "inout")
@@ -387,8 +388,8 @@ def set_ruined(T, o):
     key(st, "scale", 0, (0, 0, 0), "const")
     key(st, "scale", ft, (2.4, 2.4, 2.4), "expoin")
     key(st, "scale", ft + 4, (1, 1, 1))
-    sfx(ft + 4, "metal_hit", 0.3)
-    sfx(ft + 5, "wrong_gameshow", 0.25)
+    sfx(ft + 4, "punch_body", 0.45)
+    sfx(ft + 6, "wrong_gameshow", 0.2)
     cam = camera("cam_ruined", 34)
     aim(cam, f0, o + Vector((0.1, -1.75, 0.5)), o + Vector((0, 0, 0.36)), 34, "inout")
     aim(cam, f1, o + Vector((0.05, -1.5, 0.48)), o + Vector((0, 0, 0.38)), 34)
@@ -505,8 +506,7 @@ def set_vents(T, o, slit=False):
         key(p, "location", ts + 20, tuple(top + Vector((rnd.uniform(-0.06, 0.06), -0.02, 0.1))))
         key(p, "scale", ts + 14, (1, 1, 1), "in")
         key(p, "scale", ts + 20, (0, 0, 0))
-    sfx(f_air, "whoosh_air", 0.3)
-    sfx(f_air + 8, "whoosh_fast", 0.2)
+    sfx(f_air, "spray_air", 0.3)
     shots = []
     cam = camera(f"cam_{nm}", 40)
     if slit:
@@ -548,16 +548,16 @@ def set_vents(T, o, slit=False):
         key(sk, "value", fi_, 0.0, "out")
         key(sk, "value", fi_ + 26, 1.0)
         worms.append(w)
-    sfx(ff, "pop_silly", 0.2)
+    sfx(ff, "squish_gel", 0.5, dur=1.1, ss=0.12)
     # cook: glow on, then set
     fc, fs, fth = T.f("cooks"), T.f("solid"), T.f("there")
-    for mm, peak in ((hot, 2.2), (rcut, 1.6), (cutm, 1.2)):
+    for mm, peak in ((hot, 2.2), (rcut, 1.6), (cutm, 0.35)):
         es = bsdf(mm).inputs["Emission Strength"]
         key(es, "default_value", fc - 3, 0.0, "out")
         key(es, "default_value", fc + 6, peak, "bez")
         key(es, "default_value", fs + 2, peak, "in")
         key(es, "default_value", fth + 8, 0.0)
-    sfx(fc, "hiss_lava", 0.3)
+    sfx(fc, "frying", 0.35, dur=1.6, ss=1.0)
     pm = white_puff_mat()
     for i in range(6):
         p = puff(f"cookpuff{i}", (0, 0, 0), 0.02, pm)
@@ -573,7 +573,7 @@ def set_vents(T, o, slit=False):
     fa = T.f("And that's")
     key(blk, "location", fa - 2, tuple(blk.location), "expo")
     key(blk, "location", fa + 14, tuple(blk.location + Vector((0, 0, 0.9))))
-    sfx(fa - 2, "whoosh_fast", 0.3)
+    sfx(fa - 2, "hydraulic_door", 0.3, ss=0.1)
     th = label("lbl_hair", "TIRE HAIR", 0.035, "#1d1533", plate="#ffd21f", extrude=0.003)
     th.location = o + Vector((0.0, -0.05, 0.28))
     pop_in(th, T.f("tire hair"), 1.0, 8)
@@ -601,14 +601,14 @@ def set_slit(T, o):
 def set_name(T, o):
     use(coll("name"))
     cyc("name_bg", o + Vector((0, 2.5, 0)), "#6d4dff", width=30, depth=15, height=12, radius=2.5)
-    lights(o, o + Vector((0, 0, 0.5)), 750, 220, 750, 1.0, rim_col=(1, 0.85, 0.7))
+    lights(o, o + Vector((0, 0, 0.6)), 430, 260, 560, 1.0, rim_col=(1, 0.85, 0.7))
     tr = make_tire("nametire", seed=17)
     tr["root"].location = o + Vector((0, 0.15, tr["R"] + 0.016))
     f0, f1 = T.f("The official", off=-1), T.f("Some premium", off=-1)
     key(tr["root"], "rotation_euler", f0, (0, 0, math.radians(20)), "lin")
     key(tr["root"], "rotation_euler", f1, (0, 0, math.radians(75)), "lin")
-    yel = mat("name_yellow", "#ffd21f", rough=0.35, emit="#ffd21f", emit_strength=0.12)
-    edge = mat("name_edge", "#c98a00", rough=0.4)
+    yel = mat("name_yellow", "#ffd21f", rough=0.65, spec=0.2, emit="#ffd21f", emit_strength=0.22)
+    edge = mat("name_edge", "#c98a00", rough=0.7, spec=0.2)
     words = []
     for i, (w, z) in enumerate((("VENT", 1.25), ("SPEWS", 1.0))):
         t = text(f"name_{w}", w, 0.25, [yel, edge], font=font(MONT), extrude=0.035, bevel=0.006)
@@ -620,7 +620,7 @@ def set_name(T, o):
         key(t, "scale", 0, (0, 0, 0), "const")
         key(t, "scale", f, (3, 3, 3), "expoin")
         key(t, "scale", f + 4, (1, 1, 1))
-        sfx(f + 4, "metal_hit", 0.25)
+        sfx(f + 4, "punch_soft", 0.4, ss=0.1)
     off = label("lbl_official", "OFFICIAL NAME:", 0.05, "#ffffff", plate="#1d1533", extrude=0.003)
     off.location = o + Vector((0, -0.28, 1.5))
     pop_in(off, T.f("official"), 1.0, 8)
@@ -636,7 +636,7 @@ def set_name(T, o):
     aim(cam, f1, o + Vector((0, -1.68, 1.05)), o + Vector((0, 0, 1.08)), 30)
     shake(cam, fv + 4, 0.01, 8, 7)
     shake(cam, fs + 4, 0.01, 8, 8)
-    sfx(fy, "whoosh_fast", 0.25)
+    sfx(fy, "sweep_small", 0.25)
     return [(f0, cam)]
 
 
@@ -664,7 +664,7 @@ def set_bald(T, o):
         fi_ = fb + i * 2
         pop_in(st, fi_, 1.0, 5)
         pop_out(st, fi_ + 10, 5)
-    sfx(fb, "sparkle", 0.3)
+    sfx(fb, "fairy_sparkle", 0.35, ss=0.19)
     cam = camera("cam_bald", 34)
     aim(cam, f0, o + Vector((0, -1.95, 0.5)), o + Vector((0, 0, 0.42)), 34, "inout")
     aim(cam, f1, o + Vector((0.06, -1.75, 0.5)), o + Vector((0.04, 0, 0.42)), 34)

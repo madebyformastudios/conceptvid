@@ -8,13 +8,16 @@ Rendering starts only when a tag is pushed:
 - `preview-tirehair-N`: 432x768 preview, 16 samples, published as a pre-release
 - `render-tirehair-N`: final 1080x1920, published as a release
 
-Frames render in 20 parallel CPU jobs; a last job adds `audio/final_mix.wav` and encodes the MP4.
+A plan job checks which shots changed (each shot has a hash of the code that draws it, in `build_info.json`).
+Unchanged shots are reused from the `frame-cache` release; only changed frames are rendered, dealt round-robin
+over up to 20 CPU jobs. A last job stores the new shots in the cache, adds `audio/final_mix.wav` and encodes the MP4.
 
 ## Rebuild locally
 ```bash
 blender -b --factory-startup --python blender/build.py     # -> tirehair.blend (fonts + HDRI packed)
 python3 tools/mix_audio.py                                  # -> audio/final_mix.wav (needs assets/sfx + assets/music, not in git)
 blender -b tirehair.blend --python blender/render_frames.py -- out 25 20 100 400 900   # review stills
+blender -b tirehair.blend --python blender/render_preview.py -- "$PWD/draft" 50 16 1 1531 eevee   # ~25 min EEVEE draft on a Mac
 ```
 
 ## Layout

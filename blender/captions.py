@@ -68,7 +68,7 @@ def build(T, main, font_path):
     cam.location = (0, 0, 10)
     cs.camera = cam
     fnt = font(font_path)
-    white, yellow, black, shad = emat("cap_white", "#ffffff"), emat("cap_yellow", "#ffd21f"), emat("cap_black", "#000000"), shadow_mat()
+    white, yellow, black, shad = emat("cap_white", "#ffffff", 1.35), emat("cap_yellow", "#ffd21f", 1.25), emat("cap_black", "#000000"), shadow_mat()
 
     groups = chunks(T.tokens)
     for gi, g in enumerate(groups):
